@@ -16,9 +16,9 @@ func (svc *Service) TriggerCronSchedule(ctx context.Context, name string) error 
 	return svc.cronSchedulesService.TriggerCronSchedule(ctx, name)
 }
 
-// TriggerPolicyMembershipCleanup starts the cleanup of the policy results that a policy change invalidated. The change
-// already requested the cleanup, which the schedule's periodic run does if this fails. A run already in progress picks
-// up the change itself, so that conflict isn't an error.
+// TriggerPolicyMembershipCleanup starts the cleanup of the policy results that a policy change or delete invalidated.
+// The change already requested the cleanup, which the schedule's periodic run does if this fails. A run already in
+// progress picks up the change itself, so that conflict isn't an error.
 func (svc *Service) TriggerPolicyMembershipCleanup(ctx context.Context) {
 	err := svc.cronSchedulesService.TriggerCronSchedule(ctx, string(fleet.CronPolicyMembershipCleanup))
 	var conflict interface{ IsConflict() bool }

@@ -1388,7 +1388,8 @@ func newAppleMDMWorkerSchedule(
 	return s, nil
 }
 
-// newPolicyMembershipCleanupSchedule runs the policy result cleanups that policy changes requested.
+// newPolicyMembershipCleanupSchedule runs the policy result cleanups that policy changes requested, and removes deleted
+// policies.
 func newPolicyMembershipCleanupSchedule(
 	ctx context.Context,
 	instanceID string,

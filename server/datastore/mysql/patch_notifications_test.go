@@ -286,6 +286,7 @@ func testPatchNotificationAddAndListApps(t *testing.T, ds *Datastore) {
 	// deleting the policy sets patch_notification_apps.policy_id to null, and the app stays listed
 	_, err = ds.DeleteTeamPolicies(ctx, team.ID, []uint{policy.ID})
 	require.NoError(t, err)
+	require.NoError(t, ds.CleanupPendingPolicyMembership(ctx))
 	apps, err = ds.ListPatchNotificationApps(ctx, notificationUUID)
 	require.NoError(t, err)
 	require.Len(t, apps, 1)

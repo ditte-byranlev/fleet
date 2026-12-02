@@ -1764,7 +1764,9 @@ func filterHostsByOS(sql string, opt fleet.HostListOptions, params []interface{}
 
 func filterHostsByPolicy(sql string, opt fleet.HostListOptions, params []interface{}) (string, []interface{}) {
 	if opt.PolicyIDFilter != nil && opt.PolicyResponseFilter != nil {
-		sql += ` AND pm.policy_id = ? AND pm.passes = ?`
+		// A deleted policy's results outlive it until the policy_membership_cleanup schedule removes them.
+		sql += ` AND pm.policy_id = ? AND pm.passes = ?
+			AND EXISTS (SELECT 1 FROM policies pol WHERE pol.id = pm.policy_id AND pol.pending_deletion = 0)`
 		params = append(params, *opt.PolicyIDFilter, *opt.PolicyResponseFilter)
 	} else if opt.PolicyIDFilter != nil && opt.PolicyResponseFilter == nil {
 		sql += ` AND (pm.policy_id = ? OR pm.policy_id IS NULL) AND pm.passes IS NULL`
@@ -4418,8 +4420,7 @@ func (ds *Datastore) FailingPoliciesCount(ctx context.Context, host *fleet.Host)
 			COALESCE(SUM((1 - pm.passes) * (1 - p.hidden)), 0) AS unhidden
 		FROM policy_membership pm
 		JOIN policies p ON p.id = pm.policy_id
-		WHERE pm.host_id = ? AND pm.passes IS NOT NULL
-	`
+		WHERE pm.host_id = ? AND pm.passes IS NOT NULL AND ` + policyNotPendingDeletion
 
 	var r struct {
 		Total    uint `db:"total"`
@@ -4452,6 +4453,7 @@ func (ds *Datastore) ListPoliciesForHost(ctx context.Context, host *fleet.Host) 
 	) pl_agg ON pl_agg.policy_id = p.id
 	WHERE (p.team_id IS NULL OR p.team_id = COALESCE((SELECT team_id FROM hosts WHERE id = ?), 0))
 	AND (p.platforms IS NULL OR p.platforms = '' OR FIND_IN_SET(?, p.platforms) != 0)
+	AND ` + policyNotPendingDeletion + `
 	AND` + policyLabelScopeWhere + `
 	ORDER BY FIELD(response, 'fail', '', 'pass'), p.name`
 
